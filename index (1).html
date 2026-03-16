@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnOps — LMS Administration, Managed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f0e;
+    --surface: #111614;
+    --border: #1e2724;
+    --accent: #00e87a;
+    --accent-dim: #00b85f;
+    --accent-glow: rgba(0,232,122,0.12);
+    --text: #e8ede9;
+    --muted: #6b7c72;
+    --white: #ffffff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 48px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,15,14,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--white);
+  }
+  .logo span { color: var(--accent); }
+
+  .nav-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-glow);
+    border: 1px solid rgba(0,232,122,0.25);
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 120px 48px 80px;
+    text-align: center;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .hero-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 400px;
+    background: radial-gradient(ellipse at center, rgba(0,232,122,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-label::before, .hero-label::after {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(48px, 8vw, 96px);
+    line-height: 1.0;
+    letter-spacing: -2px;
+    color: var(--white);
+    max-width: 900px;
+    margin-bottom: 28px;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-sub {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 52px;
+    font-weight: 300;
+  }
+
+  /* ── WAITLIST FORM ── */
+  .waitlist-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .input-row {
+    display: flex;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .input-row:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .input-row input {
+    flex: 1;
+    background: var(--surface);
+    border: none;
+    outline: none;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 14px 18px;
+    placeholder-color: var(--muted);
+  }
+  .input-row input::placeholder { color: var(--muted); }
+
+  .btn-join {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 14px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-join:hover { background: #00ff88; }
+  .btn-join:active { transform: scale(0.98); }
+
+  .waitlist-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .success-msg {
+    display: none;
+    background: var(--accent-glow);
+    border: 1px solid rgba(0,232,122,0.3);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 14px 24px;
+    border-radius: 3px;
+    text-align: center;
+    width: 100%;
+  }
+
+  /* ── TICKER ── */
+  .ticker-wrap {
+    position: relative;
+    overflow: hidden;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+    margin: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+
+  .ticker {
+    display: flex;
+    gap: 0;
+    animation: ticker 30s linear infinite;
+    white-space: nowrap;
+  }
+
+  .ticker-item {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ticker-item::after {
+    content: '//';
+    color: var(--accent);
+    opacity: 0.5;
+  }
+
+  @keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ── PLATFORMS ── */
+  .section {
+    position: relative;
+    z-index: 1;
+    padding: 96px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 4vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: var(--white);
+    margin-bottom: 16px;
+  }
+  h2 em { font-style: italic; color: var(--accent); }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 480px;
+    margin-bottom: 56px;
+    font-weight: 300;
+  }
+
+  /* ── LMS GRID ── */
+  .lms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 2px;
+  }
+
+  .lms-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+  .lms-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 0.2s;
+    transform-origin: left;
+  }
+  .lms-card:hover {
+    border-color: rgba(0,232,122,0.3);
+    background: rgba(0,232,122,0.03);
+  }
+  .lms-card:hover::before { transform: scaleX(1); }
+
+  .lms-icon {
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .lms-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--white);
+  }
+
+  .lms-cat {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  /* ── SERVICES ── */
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2px;
+  }
+
+  .service-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 0.2s;
+  }
+  .service-card:hover { border-color: rgba(0,232,122,0.25); }
+
+  .service-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+  }
+
+  .service-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--white);
+    line-height: 1.2;
+  }
+
+  .service-desc {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .steps-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px;
+    position: relative;
+  }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px 32px;
+    position: relative;
+  }
+
+  .step-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 72px;
+    color: var(--border);
+    line-height: 1;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 0;
+  }
+
+  .step-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 10px;
+  }
+
+  .step-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ── CTA ── */
+  .cta-section {
+    position: relative;
+    z-index: 1;
+    padding: 96px 48px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 400px;
+    height: 300px;
+    background: radial-gradient(ellipse at top, rgba(0,232,122,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-section h2 { max-width: 640px; margin: 0 auto 16px; }
+  .cta-section .section-sub { max-width: 400px; margin: 0 auto 44px; }
+
+  .cta-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .cta-form input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 14px 18px;
+    outline: none;
+    border-radius: 2px;
+    width: 280px;
+    transition: border-color 0.2s;
+  }
+  .cta-form input:focus { border-color: var(--accent); }
+  .cta-form input::placeholder { color: var(--muted); }
+
+  .cta-form .btn-cta {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 14px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .cta-form .btn-cta:hover { background: #00ff88; }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 32px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--white);
+  }
+  .footer-logo span { color: var(--accent); }
+
+  .footer-copy {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-box {
+    padding: 40px 32px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .stat-box:last-child { border-right: none; }
+
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 48px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-desc {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* ── ANIMATIONS ── */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .fade-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    .hero { padding: 100px 24px 60px; }
+    .section { padding: 64px 24px; }
+    h1 { letter-spacing: -1px; }
+    .steps-wrap { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    footer { flex-direction: column; gap: 12px; text-align: center; }
+    .cta-form input { width: 100%; }
+    nav .nav-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Learn<span>Ops</span></div>
+  <div class="nav-badge">Early Access Open</div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap" style="margin-top:65px;">
+  <div class="ticker" id="ticker"></div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-label">LMS Administration Services</div>
+  <h1>Your LMS,<br><em>Fully Managed.</em></h1>
+  <p class="hero-sub">LearnOps handles every admin task across all major LMS platforms — so your team focuses on learning, not the backend.</p>
+
+  <div class="waitlist-wrap">
+    <div class="input-row">
+      <input type="email" id="hero-email" placeholder="your@email.com" autocomplete="off">
+      <button class="btn-join" onclick="joinWaitlist('hero-email','hero-success')">Join Waitlist →</button>
+    </div>
+    <div class="success-msg" id="hero-success">✓ You're on the list — we'll be in touch soon.</div>
+    <div class="waitlist-note">No spam. Early access invite when we launch.</div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-box fade-up">
+    <div class="stat-num">20+</div>
+    <div class="stat-desc">LMS platforms supported</div>
+  </div>
+  <div class="stat-box fade-up" style="transition-delay:0.1s">
+    <div class="stat-num">48h</div>
+    <div class="stat-desc">Onboarding turnaround</div>
+  </div>
+  <div class="stat-box fade-up" style="transition-delay:0.2s">
+    <div class="stat-num">99%</div>
+    <div class="stat-desc">Client retention rate</div>
+  </div>
+  <div class="stat-box fade-up" style="transition-delay:0.3s">
+    <div class="stat-num">∞</div>
+    <div class="stat-desc">Scalable admin support</div>
+  </div>
+</div>
+
+<!-- PLATFORMS -->
+<section class="section">
+  <div class="section-label">Supported Platforms</div>
+  <h2>Every LMS,<br><em>One Partner.</em></h2>
+  <p class="section-sub">We administer all major platforms — from enterprise giants to niche tools — under a single SLA.</p>
+  <div class="lms-grid" id="lms-grid"></div>
+</section>
+
+<!-- SERVICES -->
+<section class="section" style="padding-top:0">
+  <div class="section-label">What We Do</div>
+  <h2>End-to-End<br><em>Administration</em></h2>
+  <p class="section-sub">Everything your internal team struggles to keep up with, handled by certified specialists.</p>
+  <div class="services-grid">
+    <div class="service-card fade-up">
+      <div class="service-num">01</div>
+      <div class="service-title">Platform Setup & Configuration</div>
+      <div class="service-desc">Full onboarding: branding, SSO, integrations, user roles, and environment configuration tailored to your organization.</div>
+    </div>
+    <div class="service-card fade-up" style="transition-delay:0.1s">
+      <div class="service-num">02</div>
+      <div class="service-title">User & Enrollment Management</div>
+      <div class="service-desc">Bulk user provisioning, enrollment automation, group management, and ongoing roster syncs with your HR or SIS systems.</div>
+    </div>
+    <div class="service-card fade-up" style="transition-delay:0.2s">
+      <div class="service-num">03</div>
+      <div class="service-title">Course Operations</div>
+      <div class="service-desc">Course builds, content uploads, SCORM/xAPI packaging, version management, and curriculum structuring at scale.</div>
+    </div>
+    <div class="service-card fade-up" style="transition-delay:0.3s">
+      <div class="service-num">04</div>
+      <div class="service-title">Reporting & Analytics</div>
+      <div class="service-desc">Custom dashboards, completion reports, compliance tracking, and executive-level summaries delivered on your schedule.</div>
+    </div>
+    <div class="service-card fade-up" style="transition-delay:0.4s">
+      <div class="service-num">05</div>
+      <div class="service-title">Helpdesk & L1 Support</div>
+      <div class="service-desc">First-line learner and admin support via email or chat. We triage, resolve, and escalate — you stay out of the ticket queue.</div>
+    </div>
+    <div class="service-card fade-up" style="transition-delay:0.5s">
+      <div class="service-num">06</div>
+      <div class="service-title">Migrations & Integrations</div>
+      <div class="service-desc">Migrate between LMS platforms with zero data loss. Integrate with Zoom, Salesforce, Slack, HRIS, and your full tech stack.</div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" style="padding-top:0">
+  <div class="section-label">Process</div>
+  <h2>Up & Running<br><em>in Three Steps</em></h2>
+  <p class="section-sub">From first call to fully managed — faster than hiring a single admin.</p>
+  <div class="steps-wrap">
+    <div class="step fade-up">
+      <div class="step-num">01</div>
+      <div class="step-title">Discovery Call</div>
+      <div class="step-desc">We audit your current LMS setup, understand your org structure, and identify gaps in under 60 minutes.</div>
+    </div>
+    <div class="step fade-up" style="transition-delay:0.15s">
+      <div class="step-num">02</div>
+      <div class="step-title">Custom Playbook</div>
+      <div class="step-desc">Our team builds a tailored admin playbook — SOPs, escalation paths, reporting cadence, and integration maps.</div>
+    </div>
+    <div class="step fade-up" style="transition-delay:0.3s">
+      <div class="step-num">03</div>
+      <div class="step-title">Go Live</div>
+      <div class="step-desc">Hand off the keys. LearnOps manages everything from day one with full transparency and weekly check-ins.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="section-label">Early Access</div>
+  <h2>Be First in <em>Line</em></h2>
+  <p class="section-sub">We're onboarding a limited set of founding clients. Lock in preferred pricing before public launch.</p>
+  <div class="cta-form">
+    <input type="email" id="cta-email" placeholder="Work email address">
+    <button class="btn-cta" onclick="joinWaitlist('cta-email','cta-success')">Reserve My Spot</button>
+  </div>
+  <div class="success-msg" id="cta-success" style="max-width:420px;margin:16px auto 0;display:none">✓ Reserved. Expect a personal note from our team shortly.</div>
+  <p style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:16px;letter-spacing:0.04em;">Founding clients get 30% off lifetime + priority onboarding</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Learn<span>Ops</span></div>
+  <div class="footer-copy">© 2026 LearnOps · LMS Administration Services · learnops.io</div>
+</footer>
+
+<script>
+  // LMS data
+  const lmsData = [
+    { icon: '🎓', name: 'Canvas', cat: 'Higher Ed' },
+    { icon: '📚', name: 'Moodle', cat: 'Open Source' },
+    { icon: '🌐', name: 'Blackboard', cat: 'Enterprise' },
+    { icon: '🏢', name: 'Cornerstone', cat: 'Corporate' },
+    { icon: '⚡', name: 'Docebo', cat: 'Corporate' },
+    { icon: '🔷', name: 'SAP Litmos', cat: 'Enterprise' },
+    { icon: '🎯', name: 'TalentLMS', cat: 'SMB' },
+    { icon: '🚀', name: 'Absorb LMS', cat: 'Corporate' },
+    { icon: '📖', name: 'Schoology', cat: 'K-12' },
+    { icon: '🌟', name: 'D2L Brightspace', cat: 'Higher Ed' },
+    { icon: '🔧', name: 'iSpring', cat: 'Corporate' },
+    { icon: '💡', name: 'LearnDash', cat: 'WordPress' },
+    { icon: '🎪', name: 'Thinkific', cat: 'Creator' },
+    { icon: '🔥', name: 'Teachable', cat: 'Creator' },
+    { icon: '📡', name: 'Totara', cat: 'Open Source' },
+    { icon: '🏆', name: 'Saba Cloud', cat: 'Enterprise' },
+    { icon: '📊', name: 'SumTotal', cat: 'Enterprise' },
+    { icon: '🌍', name: 'Edmodo', cat: 'K-12' },
+    { icon: '⚙️', name: 'Latitude Learning', cat: 'Channel' },
+    { icon: '🔑', name: 'Coassemble', cat: 'SMB' },
+  ];
+
+  const grid = document.getElementById('lms-grid');
+  lmsData.forEach(lms => {
+    grid.innerHTML += `
+      <div class="lms-card">
+        <div class="lms-icon">${lms.icon}</div>
+        <div class="lms-name">${lms.name}</div>
+        <div class="lms-cat">${lms.cat}</div>
+      </div>`;
+  });
+
+  // Ticker
+  const tickerItems = [
+    'Canvas LMS', 'Moodle', 'Blackboard', 'Cornerstone OnDemand',
+    'Docebo', 'SAP Litmos', 'TalentLMS', 'Absorb LMS',
+    'D2L Brightspace', 'Schoology', 'LearnDash', 'Thinkific',
+    'iSpring', 'Teachable', 'Totara Learn', 'Saba Cloud',
+  ];
+  const ticker = document.getElementById('ticker');
+  const doubled = [...tickerItems, ...tickerItems];
+  doubled.forEach(item => {
+    ticker.innerHTML += `<div class="ticker-item">${item}</div>`;
+  });
+
+  // Waitlist
+  const waitlistEmails = new Set();
+  function joinWaitlist(inputId, successId) {
+    const input = document.getElementById(inputId);
+    const success = document.getElementById(successId);
+    const email = input.value.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      input.style.outline = '2px solid #ff4444';
+      setTimeout(() => input.style.outline = '', 1500);
+      return;
+    }
+    waitlistEmails.add(email);
+    input.style.display = 'none';
+    if (input.parentElement.classList.contains('input-row')) {
+      input.parentElement.style.display = 'none';
+    }
+    success.style.display = 'block';
+    // Show count hint
+    const note = document.querySelector('.waitlist-note');
+    if (note) note.textContent = `${waitlistEmails.size + 142} people on waitlist`;
+  }
+
+  // Scroll animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
